@@ -167,15 +167,26 @@ Measured across 3 cache invalidation cycles (`PATCH /api/v1/doctors/:id` followe
 
 | Trial | `X-Cache: MISS` (MongoDB) | `X-Cache: HIT` (`node-cache`) |
 | :--- | :--- | :--- |
-| Request 1 | `2.03 ms` (server handler: `0.52 ms`) | `1.63 ms` (server handler: `0.13 ms`) |
-| Request 2 | `2.26 ms` (server handler: `0.72 ms`) | `1.66 ms` (server handler: `0.09 ms`) |
-| Request 3 | `2.37 ms` (server handler: `0.62 ms`) | `1.50 ms` (server handler: `0.07 ms`) |
-| **Average** | **`2.22 ms`** (server: **`0.62 ms`**) | **`1.60 ms`** (server: **`0.10 ms`**) |
+| Request 1 | `2.12 ms` (server handler: `0.59 ms`) | `1.60 ms` (server handler: `0.09 ms`) |
+| Request 2 | `2.10 ms` (server handler: `0.61 ms`) | `1.66 ms` (server handler: `0.09 ms`) |
+| Request 3 | `1.99 ms` (server handler: `0.50 ms`) | `1.50 ms` (server handler: `0.06 ms`) |
+| **Average** | **`2.07 ms`** (server: **`0.57 ms`**) | **`1.59 ms`** (server: **`0.08 ms`**) |
 
-**Interpretation:** Cache `HIT` responses are consistently faster (dropping client round-trip from `2.22 ms` to `1.60 ms` and server-side processing from `0.62 ms` to `0.10 ms`) because `node-cache` serves the pre-serialized doctor array directly from RAM instead of querying MongoDB.
+**Interpretation:** Cache `HIT` responses are consistently faster (dropping client round-trip from `2.07 ms` to `1.59 ms` and server-side processing from `0.57 ms` to `0.08 ms`) because `node-cache` serves the pre-serialized doctor array directly from RAM instead of querying MongoDB.
+
+### Task 5(c) — Non-Blocking `EventEmitter` Console Log Evidence
+
+```text
+[REMINDER] start | 2026-12-08T09:18:55.473Z | MS1796721535472751 | Doctor: Dr. Aarav Mehta | 2026-12-31 11:30
+[POST] /api/v1/appointments 201 2.14 ms
+[REMINDER] done  | 2026-12-08T09:18:57.474Z | MS1796721535472751 | SMS reminder dispatched
+```
 
 ---
 
 ## 7. Task 5(d) — Multi-Instance Scaling Analysis
 
-Running 3 backend instances behind a load balancer breaks all three in-process mechanisms because each instance maintains isolated memory: (1) `node-cache` becomes inconsistent when `PATCH /api/v1/doctors/:id` invalidates the key on only one instance, leaving the other two serving stale availability; (2) the in-process `EventEmitter` cannot share jobs across nodes and drops pending 2-second reminders if an instance restarts; and (3) the non-atomic `findOne` + `create` clash check creates a race condition where two concurrent requests on different instances both pass `findOne` and double-book the same slot. To preserve **stateless service design**—where any instance can serve any request identically without local memory dependencies—replace `node-cache` with a shared **Redis** cache, replace `EventEmitter` with a durable distributed message queue such as **BullMQ (Redis)** or **RabbitMQ**, and enforce slot uniqueness atomically at the database layer using a MongoDB **partial unique compound index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` where `status: { $ne: 'cancelled' }`.
+1. **In-memory `node-cache`:** Each of the 3 backend instances stores its own isolated cache, so `PATCH /api/v1/doctors/:id` only invalidates one node and leaves the others serving stale availability; replace it with a shared **Redis** cache.
+2. **In-process `EventEmitter`:** Events stay inside one Node process and pending 2-second reminders are lost on crash or restart; replace it with a durable distributed message queue such as **BullMQ (Redis)** or **RabbitMQ** with retries.
+3. **Slot-clash check:** Concurrent `findOne` + `create` calls on different instances create a race condition allowing double-booking; add atomic database-level booking protection using a MongoDB **partial unique compound index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` where `status: { $ne: 'cancelled' }`.
+4. **Stateless service design:** Externalizing cache and background jobs while enforcing uniqueness in MongoDB eliminates per-instance state so the load balancer can route any request to any instance safely.
