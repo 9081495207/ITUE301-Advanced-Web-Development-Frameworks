@@ -20,3 +20,7 @@ appointmentEvents.on('appointment-booked', async (payload) => {
     console.error('[REMINDER] error | Failed to process SMS reminder:', err.message);
   }
 });
+
+appointmentEvents.on('error', (err) => {
+  console.error('[REMINDER] emitter error:', err.message);
+});
