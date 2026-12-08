@@ -11,6 +11,7 @@ ITUE301-Advanced-Web-Development-Frameworks/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                  # GitHub Actions CI pipeline (Practical 12)
+├── External Practical Exam/        # MediSlot — Clinic Appointment Booking System (Set B)
 ├── Internal Practical Exam-1/      # MedCare Plus — Hospital Appointment System (Set A)
 ├── Practical Files/                # Practical lab reports (.docx & .pdf)
 ├── Practicals/                     # Practicals 1–13 source code & READMEs
@@ -51,12 +52,22 @@ Full-stack React + Express + MongoDB application covering reusable components, r
 
 ---
 
+## External Practical Exam (Set B)
+
+**Project:** MediSlot — Clinic Appointment Booking System (Set B)  
+Full-stack React (Vite) + Express + MongoDB platform featuring JWT role-based authentication (`patient`/`doctor`), protected & lazy-loaded routing (`React.lazy` + `Suspense`), slot clash prevention, server-side fee calculation, `node-cache` doctor caching with invalidation, and asynchronous `EventEmitter` background SMS reminders.
+
+- Folder: [External Practical Exam](./External%20Practical%20Exam)
+- Setup, API & performance analysis: [External Exam README](./External%20Practical%20Exam/README.md)
+
+---
+
 ## Tech Stack
 
 - **Frontend:** React, Vite, React Router DOM
 - **Backend:** Node.js, Express
 - **Database:** MongoDB, Mongoose
-- **Auth & Performance:** JWT, `bcryptjs`, `node-cache`, `EventEmitter`
+- **Auth & Performance:** JWT, `bcrypt` / `bcryptjs`, `node-cache`, `EventEmitter`
 - **DevOps & Testing:** Docker, Docker Compose, GitHub Actions, Jest, Supertest
 
 ---
@@ -69,7 +80,7 @@ Full-stack React + Express + MongoDB application covering reusable components, r
    cd ITUE301-Advanced-Web-Development-Frameworks
    ```
 
-2. Navigate into a specific practical (e.g., `Practicals/Practical11`, `Practicals/Practical12`, or `Internal Practical Exam-1`) and follow its `README.md` for environment variables, dependency installation, and run commands:
+2. Navigate into a specific practical or exam project (e.g., `Practicals/Practical11`, `Internal Practical Exam-1`, or `External Practical Exam`) and follow its `README.md` for environment variables, dependency installation, and run commands:
    ```bash
    cd Practicals
    npm install
